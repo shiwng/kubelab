@@ -62,6 +62,26 @@ The **Tutorials** and **Challenges** menus offer guided and independent exercise
 - Node failure immediately evicts affected pods. Real clusters have detection and eviction delays. Workers here have unlimited placement capacity. Restoring a worker does not move existing pods back.
 - Every four ticks the simplified HPA divides offered requests per second by target throughput per pod, rounds up and clamps to 1–9. It pauses during rollouts. Real Kubernetes uses sampled metrics, tolerance and stabilization policies. The lab omits a real API server, networking and container runtime.
 
+### Why 900 req/s gives seven frontend replicas
+
+Start with the two original apps, enable **Autoscale** for frontend and leave
+its CPU target at 65%. Set traffic to 900 req/s. Half the traffic goes to each
+app, so frontend receives 450 req/s.
+
+In this model, a pod serving 65 req/s uses 65% CPU. The autoscaler divides
+450 by 65, which gives about 6.92, then rounds up to seven replicas. It checks
+every four ticks. New pods still need time to start, so wait for **Metrics** to
+show seven ready frontend replicas and about 64% CPU per pod.
+
+Backend also receives 450 req/s, but its autoscaler is off. It stays at three
+replicas. Metrics shows 100% CPU and 300 req/s served for backend. The remaining
+150 req/s are dropped.
+
+This is a throughput shortcut for the lesson. Real Kubernetes HPA compares
+measured CPU usage with the pods' CPU requests and the target utilization;
+it does not divide incoming requests per second by the CPU percentage.
+See the [Kubernetes HPA documentation](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/).
+
 ## Community and license
 
 Follow our [code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities [privately](SECURITY.md).
