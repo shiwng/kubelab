@@ -42,6 +42,22 @@ test("autoscaling follows traffic in both directions", () => {
   run(s, 16);
   assert.equal(ready(s, a), 1);
 });
+test("autoscaling caps frontend at nine replicas and leaves backend alone", () => {
+  const s = initial(),
+    frontend = s.apps[0],
+    backend = s.apps[1];
+  frontend.hpa = true;
+  frontend.target = 20;
+  s.traffic = 1000;
+  run(s, 16);
+  assert.equal(frontend.count, 9);
+  assert.equal(ready(s, frontend), 9);
+  assert.equal(backend.count, 3);
+  assert.equal(ready(s, backend), 3);
+  run(s, 4);
+  assert.equal(frontend.count, 9);
+  assert.equal(ready(s, frontend), 9);
+});
 test("rollout keeps three endpoints and surges by at most one", () => {
   const s = initial(),
     a = s.apps[0];
@@ -64,6 +80,21 @@ test("a new deployment is spread across workers", () => {
     pods(s, a).map((p) => p.node),
     [0, 1, 2],
   );
+});
+test("restoring a worker preserves existing pod placements", () => {
+  const s = initial();
+  toggle(s, 0);
+  run(s, 6);
+  assert.ok(s.pods.every((p) => p.node !== 0 && !p.wait));
+  const saved = s.pods.map((p) => ({ id: p.id, node: p.node }));
+  toggle(s, 0);
+  for (let i = 0; i < 6; i++) {
+    step(s);
+    assert.deepEqual(
+      s.pods.map((p) => ({ id: p.id, node: p.node })),
+      saved,
+    );
+  }
 });
 
 test("CPU is unavailable without ready pods and returns after recovery", () => {

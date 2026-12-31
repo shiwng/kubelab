@@ -47,6 +47,8 @@ Run `npm run build:pages` to rebuild the standalone GitHub Pages file in `docs/i
 
 ## First experiment
 
+New to Kubernetes? Keep the [pocket glossary](GLOSSARY.md) handy as you explore the map.
+
 1. Click a purple cube to inspect a frontend pod. Click its white box to inspect the container.
 2. Choose **Kill pod** and delete that replica. Watch the endpoint disappear and look for the scheduler entry in **Event log**.
 3. Open **Metrics**. Enable **Autoscale** for frontend and raise traffic to 900 req/s. Compare CPU and replica counts for the two services.
@@ -61,6 +63,26 @@ The **Tutorials** and **Challenges** menus offer guided and independent exercise
 - Every simulated second each Deployment can add or remove one pod. The scheduler favors spreading replicas across healthy nodes. Startup takes three ticks. A rolling update allows one extra pod and waits for readiness before retiring an old replica.
 - Node failure immediately evicts affected pods. Real clusters have detection and eviction delays. Workers here have unlimited placement capacity. Restoring a worker does not move existing pods back.
 - Every four ticks the simplified HPA divides offered requests per second by target throughput per pod, rounds up and clamps to 1–9. It pauses during rollouts. Real Kubernetes uses sampled metrics, tolerance and stabilization policies. The lab omits a real API server, networking and container runtime.
+
+### Why 900 req/s gives seven frontend replicas
+
+Start with the two original apps, enable **Autoscale** for frontend and leave
+its CPU target at 65%. Set traffic to 900 req/s. Half the traffic goes to each
+app, so frontend receives 450 req/s.
+
+In this model, a pod serving 65 req/s uses 65% CPU. The autoscaler divides
+450 by 65, which gives about 6.92, then rounds up to seven replicas. It checks
+every four ticks. New pods still need time to start, so wait for **Metrics** to
+show seven ready frontend replicas and about 64% CPU per pod.
+
+Backend also receives 450 req/s, but its autoscaler is off. It stays at three
+replicas. Metrics shows 100% CPU and 300 req/s served for backend. The remaining
+150 req/s are dropped.
+
+This is a throughput shortcut for the lesson. Real Kubernetes HPA compares
+measured CPU usage with the pods' CPU requests and the target utilization;
+it does not divide incoming requests per second by the CPU percentage.
+See the [Kubernetes HPA documentation](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/).
 
 ## Community and license
 
