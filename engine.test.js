@@ -33,6 +33,22 @@ test("autoscaling follows traffic in both directions", () => {
   run(s, 16);
   assert.equal(ready(s, a), 1);
 });
+test("autoscaling caps frontend at nine replicas and leaves backend alone", () => {
+  const s = initial(),
+    frontend = s.apps[0],
+    backend = s.apps[1];
+  frontend.hpa = true;
+  frontend.target = 20;
+  s.traffic = 1000;
+  run(s, 16);
+  assert.equal(frontend.count, 9);
+  assert.equal(ready(s, frontend), 9);
+  assert.equal(backend.count, 3);
+  assert.equal(ready(s, backend), 3);
+  run(s, 4);
+  assert.equal(frontend.count, 9);
+  assert.equal(ready(s, frontend), 9);
+});
 test("rollout keeps three endpoints and surges by at most one", () => {
   const s = initial(),
     a = s.apps[0];
